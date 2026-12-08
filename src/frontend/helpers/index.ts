@@ -9,8 +9,6 @@ import type {
   CloudSyncResult
 } from 'common/types'
 
-import * as fileSize from 'filesize'
-
 const readFile = window.api.readConfig
 
 const writeConfig = window.api.writeConfig
@@ -26,7 +24,7 @@ const handleQuit = window.api.quit
 
 const openDiscordLink = window.api.openDiscordLink
 
-export const size = fileSize.partial({ base: 2 }) as (arg: unknown) => string
+export { size } from './size'
 
 const sendKill = window.api.kill
 
