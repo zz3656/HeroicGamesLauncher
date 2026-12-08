@@ -12,7 +12,8 @@ import {
   makeAureliaLoginHandler,
   AureliaError
 } from './aurelia'
-import type { AureliaAccount } from './aurelia_types'
+import type { AureliaAccount, AureliaHealthStatus } from './aurelia_types'
+import { accountFromHealth } from './session'
 import { configStore } from './electronStores'
 import { notifyRecentGamesChanged } from 'backend/recent_games/recent_games'
 
@@ -216,27 +217,41 @@ export class SteamUser {
   }
 
   private static async getAccount(): Promise<AureliaAccount | undefined> {
+    let accountError: unknown
     try {
       return await runAurelia<AureliaAccount>(['account'])
-    } catch {
+    } catch (error) {
       // `account` needs a live client session
-      try {
-        const health = await runAurelia<{
-          logged_in?: boolean
-          account?: string | null
-          steam_id?: string | number | null
-        }>(['login', '--health'])
-        if (health.account) {
-          return {
-            steam_id: health.steam_id ?? '',
-            account_name: health.account
-          }
-        }
-      } catch {
-        // No session information at all.
-      }
-      return undefined
+      accountError = error
     }
+
+    try {
+      const health = await runAurelia<AureliaHealthStatus>([
+        'login',
+        '--health'
+      ])
+      const account = accountFromHealth(health)
+      if (account) {
+        return account
+      }
+      // Aurelia keeps answering with the account name after the stored session
+      // became unusable (for example a keychain item it may not read on macOS).
+      // Log what needs fixing instead of letting the library look signed in and
+      // empty.
+      logWarning(
+        [
+          'Steam needs attention: Aurelia could not use the stored session',
+          accountError instanceof Error
+            ? accountError.message
+            : 'no account details reported'
+        ],
+        LogPrefix.Steam
+      )
+    } catch {
+      // No session information at all.
+    }
+
+    return undefined
   }
 
   public static async getUserDetails(): Promise<

@@ -306,6 +306,13 @@ export interface AureliaAccount {
   email_validated?: boolean
 }
 
+/** Result of `aurelia login --health --json`, narrowed to the fields we act on. */
+export interface AureliaHealthStatus {
+  logged_in?: boolean
+  account?: string | null
+  steam_id?: string | number | null
+}
+
 /** Final line of `aurelia move --json`. */
 export interface AureliaMoveResult {
   status: 'moved'
